@@ -1,0 +1,7 @@
+name: kino-aac
+version: 0.1.0
+description: Pure-Crystal MPEG-4 AAC-LC audio stream encoder
+crystal: ">= 1.19.1"
+license: MIT
+authors:
+  - Stephen Belanger <admin@stephenbelanger.com>
