@@ -1,8 +1,8 @@
 require "spec"
 require "file_utils"
 require "../src/kino-aac"
-require "../../kino-h264/src/kino-h264"
-require "../../kino-mp4/src/kino-mp4"
+require "kino-h264"
+require "kino-mp4"
 
 describe Kino::AAC::Encoder do
   it "builds valid AudioSpecificConfig bytes" do

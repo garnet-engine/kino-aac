@@ -5,3 +5,11 @@ crystal: ">= 1.19.1"
 license: MIT
 authors:
   - Stephen Belanger <admin@stephenbelanger.com>
+
+development_dependencies:
+  kino-h264:
+    github: garnet-engine/kino-h264
+    branch: main
+  kino-mp4:
+    github: garnet-engine/kino-mp4
+    branch: main
