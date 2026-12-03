@@ -1,4 +1,8 @@
 require "./kino-aac/bitstream"
 require "./kino-aac/mdct"
 require "./kino-aac/tables"
+require "./kino-aac/decoder_tables"
+require "./kino-aac/audio_specific_config"
 require "./kino-aac/encoder"
+require "./kino-aac/frame_decoder"
+require "./kino-aac/adts_decoder"
