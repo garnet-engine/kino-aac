@@ -68,4 +68,86 @@ module Kino::AAC
       Bytes.new(@buffer.to_unsafe, @buffer.size).dup
     end
   end
+
+  # Bit-level MSB-first reader for MPEG-4 AAC bitstreams (`AudioSpecificConfig`,
+  # ADTS headers, and `raw_data_block` payloads).
+  class BitReader
+    @data : Bytes
+    @bit_pos = 0
+    @total_bits : Int32
+
+    getter bit_pos : Int32
+
+    def initialize(@data : Bytes)
+      @total_bits = @data.size * 8
+    end
+
+    @[AlwaysInline]
+    def bits_remaining : Int32
+      @total_bits - @bit_pos
+    end
+
+    @[AlwaysInline]
+    def bytes_consumed : Int32
+      (@bit_pos + 7) >> 3
+    end
+
+    @[AlwaysInline]
+    def read_bit : Int32
+      raise Error.new("Unexpected end of AAC bitstream") if @bit_pos >= @total_bits
+      byte = @data.to_unsafe[@bit_pos >> 3]
+      bit = (byte >> (7 - (@bit_pos & 7))) & 1_u8
+      @bit_pos += 1
+      bit.to_i
+    end
+
+    def read_bits(count : Int32) : UInt32
+      return 0_u32 if count <= 0
+      raise Error.new("Unexpected end of AAC bitstream") if @bit_pos + count > @total_bits
+
+      result = 0_u32
+      remaining = count
+      ptr = @data.to_unsafe
+      while remaining > 0
+        byte_idx = @bit_pos >> 3
+        bit_off = @bit_pos & 7
+        avail = 8 - bit_off
+        take = remaining < avail ? remaining : avail
+        shift = avail - take
+        mask = (1_u32 << take) - 1_u32
+        chunk = (ptr[byte_idx].to_u32 >> shift) & mask
+        result = (result << take) | chunk
+        @bit_pos += take
+        remaining -= take
+      end
+      result
+    end
+
+    # Peeks up to *count* bits (1..24) without advancing the read cursor.
+    # Right-pads with zero bits when fewer than *count* bits remain.
+    def peek_bits(count : Int32) : UInt32
+      return 0_u32 if count <= 0
+      avail_total = @total_bits - @bit_pos
+      return 0_u32 if avail_total <= 0
+
+      to_read = count < avail_total ? count : avail_total
+      saved_pos = @bit_pos
+      val = read_bits(to_read)
+      @bit_pos = saved_pos
+      to_read < count ? (val << (count - to_read)) : val
+    end
+
+    @[AlwaysInline]
+    def skip_bits(count : Int32) : Nil
+      return if count <= 0
+      raise Error.new("Unexpected end of AAC bitstream") if @bit_pos + count > @total_bits
+      @bit_pos += count
+    end
+
+    @[AlwaysInline]
+    def byte_align : Nil
+      rem = @bit_pos & 7
+      @bit_pos += (8 - rem) if rem != 0
+    end
+  end
 end
